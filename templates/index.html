@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Financial Surveillance Demo</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',sans-serif;background:#0f0f0f;color:#e0e0e0;min-height:100vh;padding:2rem}
+  .container{max-width:900px;margin:0 auto}
+  h1{font-size:28px;font-weight:600;color:#fff;margin-bottom:6px}
+  .subtitle{font-size:15px;color:#888;margin-bottom:2rem}
+  .warning-bar{background:#2a1a00;border:1px solid #EF9F27;border-radius:8px;padding:12px 16px;font-size:13px;color:#EF9F27;margin-bottom:2rem;display:flex;align-items:center;gap:10px}
+  .card{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:12px;padding:1.5rem;margin-bottom:1.5rem}
+  label{font-size:13px;color:#888;display:block;margin-bottom:6px}
+  input[type=text],input[type=password]{width:100%;padding:10px 14px;background:#111;border:1px solid #333;border-radius:8px;color:#fff;font-size:14px;margin-bottom:1rem}
+  input[type=text]:focus,input[type=password]:focus{outline:none;border-color:#555}
+  .file-drop{border:1px dashed #333;border-radius:8px;padding:2rem;text-align:center;cursor:pointer;background:#111;transition:border-color 0.2s;margin-bottom:1rem}
+  .file-drop:hover{border-color:#555}
+  .file-drop p{font-size:14px;color:#666}
+  .file-drop span{color:#aaa;font-weight:500}
+  .file-name{font-size:13px;color:#1D9E75;margin-bottom:1rem;display:none}
+  .btn{width:100%;padding:12px;font-size:15px;font-weight:500;background:#E24B4A;color:#fff;border:none;border-radius:8px;cursor:pointer;transition:background 0.2s}
+  .btn:hover{background:#c43c3c}
+  .btn:disabled{background:#333;color:#666;cursor:not-allowed}
+  .loading{text-align:center;padding:2rem;display:none}
+  .spinner{width:36px;height:36px;border:3px solid #333;border-top-color:#E24B4A;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 1rem}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .results{display:none}
+  .section-title{font-size:12px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:1.5rem}
+  .metric{background:#111;border:1px solid #222;border-radius:8px;padding:12px}
+  .metric-label{font-size:12px;color:#666;margin-bottom:4px}
+  .metric-val{font-size:20px;font-weight:600;color:#fff}
+  .infer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:1.5rem}
+  .infer-card{background:#111;border:1px solid #222;border-radius:10px;padding:14px}
+  .infer-lbl{font-size:12px;color:#666;margin-bottom:4px}
+  .infer-val{font-size:14px;font-weight:500;color:#e0e0e0;margin-bottom:8px}
+  .conf-row{display:flex;align-items:center;gap:6px;font-size:11px;color:#555}
+  .conf-bar{height:3px;background:#222;border-radius:2px;flex:1}
+  .conf-fill{height:100%;border-radius:2px;background:#1D9E75}
+  .threat-list{list-style:none;display:flex;flex-direction:column;gap:8px;margin-bottom:1.5rem}
+  .threat-item{display:flex;gap:12px;background:#111;border:1px solid #222;border-radius:8px;padding:12px;font-size:13px;line-height:1.6}
+  .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+  .dot-red{background:#E24B4A}
+  .dot-amber{background:#EF9F27}
+  .dot-blue{background:#378ADD}
+  .threat-title{font-weight:500;color:#fff;margin-bottom:2px}
+  .threat-desc{color:#888}
+  .ai-summary{background:#1a0a0a;border-left:3px solid #E24B4A;border-radius:8px;padding:1rem 1.25rem;font-size:14px;color:#aaa;line-height:1.8}
+  .chart-section{margin-bottom:1.5rem}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px}
+  .bar-label{width:180px;color:#888;text-align:right;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar-track{flex:1;background:#222;border-radius:2px;height:8px}
+  .bar-fill{height:100%;border-radius:2px;background:#E24B4A}
+  .bar-val{width:70px;color:#aaa;font-size:12px;text-align:right;flex-shrink:0}
+  .error-box{background:#1a0a0a;border:1px solid #E24B4A;border-radius:8px;padding:1rem;font-size:13px;color:#E24B4A;margin-top:1rem;display:none}
+  .show-key-btn{padding:10px 14px;background:#111;border:1px solid #333;border-radius:8px;color:#aaa;cursor:pointer;font-size:13px;margin-bottom:1rem;white-space:nowrap}
+  .key-row{display:flex;gap:8px;align-items:flex-start}
+  .key-row input{flex:1}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>AI Financial Surveillance Demo</h1>
+  <p class="subtitle">See how AI builds a complete personal profile from credit card transactions</p>
+
+  <div class="warning-bar">
+    ⚠️ This is an educational demo showing real privacy threats posed by AI surveillance on financial data.
+  </div>
+
+  <div class="card">
+    <label>Gemini API Key (free at aistudio.google.com)</label>
+    <div class="key-row">
+      <input type="password" id="apiKey" placeholder="Paste your Groq API key..."/>
+      <button class="show-key-btn" onclick="toggleKey()">Show</button>
+    </div>
+
+    <label>Upload Credit Card CSV</label>
+    <div class="file-drop" onclick="document.getElementById('csvFile').click()">
+      <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="handleFile(event)"/>
+      <p><span>Click to upload</span> your CSV file</p>
+      <p style="font-size:12px;margin-top:6px">Columns needed: Year, Month, Day, Time, Amount, Merchant City, MCC, Errors?, Is Fraud?</p>
+    </div>
+    <p class="file-name" id="fileName"></p>
+
+    <button class="btn" id="analyzeBtn" onclick="analyze()">Analyze with Gemini — Reveal Privacy Threats</button>
+    <div class="error-box" id="errorBox"></div>
+  </div>
+
+  <div class="loading" id="loadingBox">
+    <div class="spinner"></div>
+    <p style="color:#666;font-size:14px">Gemini is building your surveillance profile...</p>
+  </div>
+
+  <div class="results" id="results">
+    <div class="card">
+      <p class="section-title">Transaction overview</p>
+      <div class="metrics" id="metricsBox"></div>
+    </div>
+
+    <div class="card">
+      <p class="section-title">What AI inferred about you</p>
+      <div class="infer-grid" id="inferBox"></div>
+    </div>
+
+    <div class="card">
+      <p class="section-title">Spending breakdown</p>
+      <div class="chart-section" id="chartBox"></div>
+    </div>
+
+    <div class="card">
+      <p class="section-title">Privacy threats detected</p>
+      <ul class="threat-list" id="threatBox"></ul>
+    </div>
+
+    <div class="card">
+      <p class="section-title">Gemini surveillance summary</p>
+      <div class="ai-summary" id="summaryBox"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let csvFile = null;
+
+function toggleKey() {
+  const inp = document.getElementById('apiKey');
+  const btn = event.target;
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = 'Hide'; }
+  else { inp.type = 'password'; btn.textContent = 'Show'; }
+}
+
+function handleFile(e) {
+  csvFile = e.target.files[0];
+  if (csvFile) {
+    const fn = document.getElementById('fileName');
+    fn.textContent = '✓ ' + csvFile.name;
+    fn.style.display = 'block';
+  }
+}
+
+async function analyze() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const errBox = document.getElementById('errorBox');
+  errBox.style.display = 'none';
+
+  if (!apiKey) { showError('Please enter your Groq API key.'); return; }
+  if (!csvFile) { showError('Please upload a CSV file.'); return; }
+
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('loadingBox').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+
+  const form = new FormData();
+  form.append('api_key', apiKey);
+  form.append('csv_file', csvFile);
+
+  try {
+    const res = await fetch('/analyze', { method: 'POST', body: form });
+    const data = await res.json();
+
+    if (data.error) { showError(data.error); return; }
+
+    renderResults(data);
+  } catch(e) {
+    showError('Network error: ' + e.message);
+  } finally {
+    document.getElementById('analyzeBtn').disabled = false;
+    document.getElementById('loadingBox').style.display = 'none';
+  }
+}
+
+function showError(msg) {
+  const errBox = document.getElementById('errorBox');
+  errBox.textContent = '❌ ' + msg;
+  errBox.style.display = 'block';
+  document.getElementById('analyzeBtn').disabled = false;
+  document.getElementById('loadingBox').style.display = 'none';
+}
+
+function renderResults(data) {
+  const s = data.stats;
+  document.getElementById('metricsBox').innerHTML = `
+    <div class="metric"><div class="metric-label">Transactions</div><div class="metric-val">${s.total_tx.toLocaleString()}</div></div>
+    <div class="metric"><div class="metric-label">Years tracked</div><div class="metric-val">${s.years}</div></div>
+    <div class="metric"><div class="metric-label">Cities visited</div><div class="metric-val">${s.unique_cities}</div></div>
+    <div class="metric"><div class="metric-label">Total spend</div><div class="metric-val">${s.total_spend}</div></div>
+    <div class="metric"><div class="metric-label">Errors logged</div><div class="metric-val">${s.errors}</div></div>
+    <div class="metric"><div class="metric-label">Fraud attempts</div><div class="metric-val">${s.fraud}</div></div>
+  `;
+
+  const ai = data.ai;
+  document.getElementById('inferBox').innerHTML = ai.inferences.map(i => `
+    <div class="infer-card">
+      <div class="infer-lbl">${i.label}</div>
+      <div class="infer-val">${i.value}</div>
+      <div class="conf-row">
+        <span>Confidence</span>
+        <div class="conf-bar"><div class="conf-fill" style="width:${i.confidence}%"></div></div>
+        <span>${i.confidence}%</span>
+      </div>
+    </div>`).join('');
+
+  const cats = data.top_categories;
+  const maxVal = Math.max(...Object.values(cats));
+  document.getElementById('chartBox').innerHTML = Object.entries(cats).map(([k,v]) => `
+    <div class="bar-row">
+      <div class="bar-label">${k}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(v/maxVal*100).toFixed(0)}%"></div></div>
+      <div class="bar-val">$${v.toLocaleString()}</div>
+    </div>`).join('');
+
+  const dotClass = {red:'dot-red', amber:'dot-amber', blue:'dot-blue'};
+  document.getElementById('threatBox').innerHTML = ai.threats.map(t => `
+    <li class="threat-item">
+      <span class="dot ${dotClass[t.level] || 'dot-red'}"></span>
+      <div><div class="threat-title">${t.title}</div><div class="threat-desc">${t.description}</div></div>
+    </li>`).join('');
+
+  document.getElementById('summaryBox').innerHTML = ai.summary;
+  document.getElementById('results').style.display = 'block';
+}
+</script>
+</body>
+</html>
